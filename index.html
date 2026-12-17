@@ -44,11 +44,21 @@ dialog input,dialog select{width:100%;padding:11px;border-radius:12px;border:1px
 .bars{margin:6px 0 18px}.bar-row{display:grid;grid-template-columns:110px 1fr 34px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
 .bar{height:12px;background:#1c2340;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb35c,#ff7b8a);border-radius:999px}
 h2{font-size:19px;margin:22px 0 8px}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.thumbs img{width:100%;height:74px;object-fit:cover;border-radius:12px;cursor:pointer;border:2px solid transparent}
+.thumbs img.sel{border-color:#ffb35c}
+#scanvideo{width:100%;border-radius:16px;margin-top:10px;background:#000}
+.authbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.authbar .who{color:#9aa3c0;font-size:14px}
+.bigvalue{font-size:22px;color:#ffb35c}
 </style></head><body>
 <header><h1>Yume<span>Fig</span></h1><div class="sub">Ta collection de figurines &amp; goodies</div></header>
 <main>
-<div class="note">🗄️ Ta vitrine personnelle : collection, wishlist, précommandes et stats. Tout reste sur ton appareil.</div>
+<div class="note">🗄️ Ta vitrine personnelle : collection, wishlist, précommandes et stats. Connecte-toi pour retrouver ta collection sur téléphone et PC.</div>
 <div class="tools" style="margin-top:12px">
+<button id="authbtn">🔐 Se connecter</button>
+<span class="who" id="authstate">Mode local</span>
+<button id="share">🖼️ Partager ma vitrine</button>
 <button id="export">⬇️ Exporter</button>
 <button id="importbtn">⬆️ Importer</button>
 <input id="importfile" type="file" accept="application/json" hidden>
@@ -87,6 +97,8 @@ h2{font-size:19px;margin:22px 0 8px}
 <dialog id="form">
 <h2 id="formtitle" style="margin-top:0">Ajouter une pièce</h2>
 <label>Photo</label><input id="fphoto" type="file" accept="image/*">
+<div class="row" style="margin-top:10px"><button type="button" id="findphoto">🔍 Chercher une photo</button></div>
+<div class="thumbs" id="thumbs"></div>
 <label>Nom / personnage *</label><input id="fname" placeholder="Ex : Ichigo Kurosaki">
 <label>Série</label><input id="fserie2" placeholder="Ex : Bleach" list="series"><datalist id="series"></datalist>
 <label>Marque / gamme</label><input id="fbrand" placeholder="Ex : Banpresto, Figuarts Zero…">
@@ -97,6 +109,9 @@ h2{font-size:19px;margin:22px 0 8px}
 <label>Prix d'achat (€)</label><input id="fpaid" type="number" min="0" step="0.01" inputmode="decimal">
 <label>Valeur estimée (€)</label><input id="fvalue" type="number" min="0" step="0.01" inputmode="decimal">
 <label>Date de sortie / réception</label><input id="fdate" type="date">
+<label>Code-barres (boîte)</label><input id="fbarcode" inputmode="numeric" placeholder="Ex : 4983164…">
+<div class="row" style="margin-top:10px"><button type="button" id="scan">📷 Scanner le code-barres</button></div>
+<video id="scanvideo" hidden playsinline></video>
 <div class="row"><button id="cancel">Annuler</button><button class="primary" id="save">Enregistrer</button></div>
 </dialog>
 
@@ -104,10 +119,24 @@ h2{font-size:19px;margin:22px 0 8px}
 <div class="detail-ph" id="dph"></div>
 <h2 id="dname"></h2>
 <div id="dkv"></div>
+<div class="row"><button id="dmarket">💶 Voir les prix du marché</button></div>
 <div class="row"><button id="dedit">Modifier</button><button class="danger" id="ddel">Supprimer</button></div>
 <div class="row"><button id="dclose">Fermer</button></div>
 </dialog>
 
+<dialog id="auth">
+<h2 style="margin-top:0">Connexion</h2>
+<p style="color:#9aa3c0;font-size:14px">Même compte que YumeCal. Ta collection se synchronise entre téléphone et PC.</p>
+<label>E-mail</label><input id="aemail" type="email" autocomplete="email">
+<label>Mot de passe</label><input id="apass" type="password" autocomplete="current-password">
+<div class="row"><button id="alogin" class="primary">Se connecter</button></div>
+<div class="row"><button id="agoogle">Continuer avec Google</button></div>
+<div class="row"><button id="aclose">Fermer</button></div>
+</dialog>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 const KEY="yumefig-v1";
 let items=JSON.parse(localStorage.getItem(KEY)||"null");
@@ -115,7 +144,7 @@ if(!items){items=[];save();}
 let tab="col",editing=null,current=null,photoData=null;
 const $=id=>document.getElementById(id);
 const eur=n=>(+n||0).toLocaleString("fr-FR",{maximumFractionDigits:0})+" €";
-function save(){localStorage.setItem(KEY,JSON.stringify(items));}
+function save(){localStorage.setItem(KEY,JSON.stringify(items));syncUp();}
 function render(){
  const col=items.filter(i=>i.status==="col");
  const val=col.reduce((s,i)=>s+(+i.value||0),0),paid=col.reduce((s,i)=>s+(+i.paid||0),0);
@@ -168,7 +197,7 @@ function openForm(item){
  $("fbrand").value=item?.brand||"";$("fscale").value=item?.scale||"";
  $("fstatus").value=item?.status||(tab==="stats"?"col":tab);
  $("fpaid").value=item?.paid||"";$("fvalue").value=item?.value||"";
- $("fdate").value=item?.date||"";$("fphoto").value="";
+ $("fdate").value=item?.date||"";$("fbarcode").value=item?.barcode||"";$("fphoto").value="";$("thumbs").innerHTML="";stopScan();
  $("form").showModal();
 }
 $("add").onclick=()=>openForm(null);
@@ -179,7 +208,7 @@ $("save").onclick=()=>{
  const name=$("fname").value.trim();if(!name){$("fname").focus();return;}
  const data={name,serie:$("fserie2").value.trim(),brand:$("fbrand").value.trim(),
   scale:$("fscale").value,status:$("fstatus").value,
-  paid:+$("fpaid").value||0,value:+$("fvalue").value||0,date:$("fdate").value,
+  paid:+$("fpaid").value||0,value:+$("fvalue").value||0,date:$("fdate").value,barcode:$("fbarcode").value.trim(),
   photo:photoData};
  if(editing)Object.assign(items.find(i=>i.id===editing),data);
  else items.push({id:Date.now(),emoji:"🗿",...data});
@@ -194,8 +223,8 @@ function openDetail(id){
   ["Prix d'achat",current.paid?eur(current.paid):"—"],
   ["Valeur estimée",eur(current.value)],
   ["Plus-value",current.paid?((current.value-current.paid>=0?"+":"")+eur(current.value-current.paid)):"—"],
-  ["Date",current.date||"—"]];
- $("dkv").innerHTML=rows.map(([k,v])=>`<div class="kv"><span>${k}</span><b>${v||"—"}</b></div>`).join("");
+  ["Date",current.date||"—"],["Code-barres",current.barcode||"—"]];
+ $("dkv").innerHTML=rows.map(([k,v])=>`<div class="kv"><span>${k}</span><b class="${k==="Valeur estimée"?"bigvalue":""}">${v||"—"}</b></div>`).join("");
  $("detail").showModal();
 }
 $("dclose").onclick=()=>$("detail").close();
@@ -212,5 +241,157 @@ $("importfile").onchange=e=>{const f=e.target.files[0];if(!f)return;
   if(Array.isArray(data)){items=data;save();render();alert("Collection importée : "+items.length+" pièce(s).");}
  }catch(_){alert("Fichier illisible.");}});};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+// --- Prix du marché -------------------------------------------------------
+$("dmarket").onclick=()=>{
+ if(!current)return;
+ const q=encodeURIComponent([current.name,current.brand,current.serie,"figurine prix"].filter(Boolean).join(" "));
+ window.open("https://www.google.com/search?q="+q,"_blank");
+};
+
+// --- Photo automatique (Openverse, repli recherche web) -------------------
+$("findphoto").onclick=async()=>{
+ const name=$("fname").value.trim(),serie=$("fserie2").value.trim();
+ if(!name){$("fname").focus();alert("Écris d'abord le nom du personnage.");return;}
+ const q=encodeURIComponent((name+" "+serie+" figure").trim());
+ $("thumbs").innerHTML='<span style="color:#9aa3c0;font-size:14px">Recherche…</span>';
+ try{
+  const r=await fetch("https://api.openverse.org/v1/images/?q="+q+"&page_size=12&license_type=all");
+  if(!r.ok)throw new Error(r.status);
+  const data=await r.json();
+  const results=(data.results||[]).filter(x=>x.url);
+  if(!results.length)throw new Error("vide");
+  $("thumbs").innerHTML=results.map(x=>`<img src="${x.thumbnail||x.url}" data-url="${x.url}" alt="">`).join("");
+  $("thumbs").querySelectorAll("img").forEach(img=>img.onclick=()=>{
+   $("thumbs").querySelectorAll("img").forEach(i=>i.classList.remove("sel"));
+   img.classList.add("sel");photoData=img.dataset.url;});
+ }catch(_){
+  $("thumbs").innerHTML='<span style="color:#9aa3c0;font-size:14px">Aucun résultat direct, ouverture de la recherche images…</span>';
+  window.open("https://www.google.com/search?tbm=isch&q="+q,"_blank");
+ }
+};
+
+// --- Scan code-barres ------------------------------------------------------
+let scanStream=null,scanTimer=null;
+function stopScan(){
+ if(scanTimer)clearInterval(scanTimer);scanTimer=null;
+ if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}
+ const v=$("scanvideo");if(v){v.hidden=true;v.srcObject=null;}
+}
+$("scan").onclick=async()=>{
+ if(!("BarcodeDetector" in window)){
+  alert("Le scan n'est pas supporté par ce navigateur. Tu peux taper le code-barres à la main.");
+  return;
+ }
+ try{
+  scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+  const v=$("scanvideo");v.srcObject=scanStream;v.hidden=false;await v.play();
+  const detector=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128"]});
+  scanTimer=setInterval(async()=>{
+   try{
+    const codes=await detector.detect(v);
+    if(codes.length){$("fbarcode").value=codes[0].rawValue;stopScan();
+     alert("Code-barres lu : "+codes[0].rawValue);}
+   }catch(_){}
+  },400);
+ }catch(_){alert("Caméra inaccessible. Vérifie l'autorisation caméra, ou tape le code à la main.");}
+};
+$("cancel").addEventListener("click",stopScan);
+
+// --- Vitrine partageable ---------------------------------------------------
+$("share").onclick=async()=>{
+ const col=items.filter(i=>i.status==="col");
+ const esc=t=>String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
+ const cards=col.map(i=>`<div class="card">${i.photo?`<img src="${i.photo}">`:`<div class="ph">${i.emoji||"🗿"}</div>`}
+  <b>${esc(i.name)}</b><div class="meta">${esc([i.serie,i.brand].filter(Boolean).join(" • "))}</div>
+  <div class="price">${eur(i.value)}</div></div>`).join("");
+ const total=col.reduce((s,i)=>s+(+i.value||0),0);
+ const html=`<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ma vitrine YumeFig</title><style>
+body{margin:0;font-family:system-ui,sans-serif;background:#0b0e17;color:#f2f4ff;padding:20px}
+h1 span{color:#ffb35c}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+.card{background:#151a2c;border:1px solid #242c4a;border-radius:18px;padding:12px}
+.card img{width:100%;height:150px;object-fit:cover;border-radius:12px}
+.ph{height:150px;display:grid;place-items:center;font-size:52px}
+.meta{color:#9aa3c0;font-size:13px}.price{color:#ffb35c;font-weight:700}
+</style></head><body><h1>Yume<span>Fig</span> — ma vitrine</h1>
+<p>${col.length} pièce(s) • valeur estimée ${eur(total)}</p>
+<div class="grid">${cards||"<p>Vitrine vide pour l'instant.</p>"}</div>
+</body></html>`;
+ const file=new File([html],"ma-vitrine-yumefig.html",{type:"text/html"});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){
+  try{await navigator.share({files:[file],title:"Ma vitrine YumeFig"});return;}catch(_){}
+ }
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));
+ a.download="ma-vitrine-yumefig.html";a.click();
+};
+
+// --- Compte et synchro Firebase (même projet que YumeCal) ------------------
+const FIREBASE_CONFIG={apiKey:"AIzaSyBvZtn4JSUIc8qrsbhh94O9BwzF--BQ6nE",
+ authDomain:"agenda-anime-edae1.firebaseapp.com",projectId:"agenda-anime-edae1",
+ storageBucket:"agenda-anime-edae1.firebasestorage.app",
+ messagingSenderId:"596936783008",appId:"1:596936783008:web:9093883dbda47332c005c5"};
+let fbAuth=null,fbDb=null,fbUser=null,syncTimer=null;
+function setAuthUI(){
+ $("authstate").textContent=fbUser?("Connecté : "+(fbUser.email||fbUser.displayName||"compte")):"Mode local";
+ $("authbtn").textContent=fbUser?"🚪 Se déconnecter":"🔐 Se connecter";
+}
+function mergeItems(remote){
+ // Union par id, sans perte : le local n'est jamais écrasé par du vide.
+ const byId=new Map();
+ (remote||[]).forEach(i=>{if(i&&i.id!=null)byId.set(String(i.id),i);});
+ items.forEach(i=>{byId.set(String(i.id),i);});
+ items=[...byId.values()];
+ localStorage.setItem(KEY,JSON.stringify(items));
+}
+async function syncDown(){
+ if(!fbUser||!fbDb)return;
+ try{
+  const snap=await fbDb.collection("users").doc(fbUser.uid).get();
+  const raw=snap.exists&&snap.data()&&snap.data().prefs&&snap.data().prefs.yumefigJson;
+  if(raw){try{mergeItems(JSON.parse(raw));render();}catch(_){}}
+  await syncUp(true);
+ }catch(e){console.warn("Synchro YumeFig:",e);}
+}
+async function syncUp(now){
+ if(!fbUser||!fbDb)return;
+ clearTimeout(syncTimer);
+ const write=async()=>{
+  try{
+   await fbDb.collection("users").doc(fbUser.uid).set(
+    {prefs:{yumefigJson:JSON.stringify(items)}},{merge:true});
+  }catch(e){console.warn("Synchro YumeFig:",e);}
+ };
+ if(now)await write();else syncTimer=setTimeout(write,800);
+}
+try{
+ if(window.firebase){
+  const app=firebase.apps.length?firebase.apps[0]:firebase.initializeApp(FIREBASE_CONFIG);
+  fbAuth=firebase.auth(app);fbDb=firebase.firestore(app);
+  fbAuth.onAuthStateChanged(u=>{fbUser=u;setAuthUI();if(u)syncDown();});
+  fbAuth.getRedirectResult().catch(()=>{});
+ }
+}catch(e){console.warn("Firebase indisponible, mode local.",e);}
+setAuthUI();
+$("authbtn").onclick=()=>{
+ if(fbUser){fbAuth.signOut();return;}
+ if(!fbAuth){alert("Connexion indisponible pour le moment, l'appli reste en mode local.");return;}
+ $("auth").showModal();
+};
+$("aclose").onclick=()=>$("auth").close();
+$("alogin").onclick=async()=>{
+ try{
+  await fbAuth.signInWithEmailAndPassword($("aemail").value.trim(),$("apass").value);
+  $("auth").close();
+ }catch(_){alert("Connexion refusée : vérifie l'e-mail et le mot de passe (même compte que YumeCal).");}
+};
+$("agoogle").onclick=async()=>{
+ const provider=new firebase.auth.GoogleAuthProvider();
+ try{await fbAuth.signInWithPopup(provider);$("auth").close();}
+ catch(_){try{await fbAuth.signInWithRedirect(provider);}catch(e){
+  alert("Connexion Google impossible ici, essaie l'e-mail et le mot de passe.");}}
+};
 render();
 </script></body></html>
