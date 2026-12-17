@@ -23,8 +23,8 @@ button.on{background:#ffb35c;color:#231400}
 .card{background:#151a2c;border:1px solid #242c4a;border-radius:18px;overflow:hidden;animation:pop .35s ease;cursor:pointer}
 .card:active{transform:scale(.98)}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
-.ph{height:150px;display:grid;place-items:center;font-size:52px;background:linear-gradient(135deg,#232c52,#3a2b55);position:relative}
-.ph img{width:100%;height:100%;object-fit:cover}
+.ph{height:150px;overflow:hidden;display:grid;place-items:center;font-size:52px;background:linear-gradient(135deg,#232c52,#3a2b55);position:relative}
+.ph img{width:100%;height:100%;object-fit:cover;display:block;min-height:0}
 .badge{position:absolute;top:8px;left:8px;background:#000a;color:#ffd9a0;font-size:12px;padding:4px 9px;border-radius:999px}
 .body{padding:12px}.body b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta{color:#9aa3c0;font-size:13px;margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -38,15 +38,17 @@ dialog input,dialog select{width:100%;padding:11px;border-radius:12px;border:1px
 .row{display:flex;gap:10px;margin-top:18px}.row button{flex:1}.primary{background:#ffb35c;color:#231400}
 .danger{background:#3a1620;color:#ff9aa6}
 .detail-ph{height:230px;border-radius:16px;display:grid;place-items:center;font-size:80px;background:linear-gradient(135deg,#232c52,#3a2b55);overflow:hidden}
-.detail-ph img{width:100%;height:100%;object-fit:cover}
+.detail-ph{overflow:hidden}.detail-ph img{width:100%;height:100%;object-fit:cover;display:block;min-height:0}
 .kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #242c4a;font-size:15px}
 .kv span{color:#9aa3c0}
 .bars{margin:6px 0 18px}.bar-row{display:grid;grid-template-columns:110px 1fr 34px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
 .bar{height:12px;background:#1c2340;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb35c,#ff7b8a);border-radius:999px}
 h2{font-size:19px;margin:22px 0 8px}
-.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
-.thumbs img{width:100%;height:74px;object-fit:cover;border-radius:12px;cursor:pointer;border:2px solid transparent}
-.thumbs img.sel{border-color:#ffb35c}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.thumbs figure{margin:0;cursor:pointer}
+.thumbs img{width:100%;height:96px;object-fit:cover;border-radius:12px;border:2px solid transparent;display:block}
+.thumbs figure.sel img{border-color:#ffb35c}
+.thumbs figcaption{font-size:11px;line-height:1.25;color:#9aa3c0;margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 #scanvideo{width:100%;border-radius:16px;margin-top:10px;background:#000}
 .authbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .authbar .who{color:#9aa3c0;font-size:14px}
@@ -249,30 +251,39 @@ $("dmarket").onclick=()=>{
  window.open("https://www.google.com/search?q="+q,"_blank");
 };
 
-// --- Photo automatique (figurines du personnage, via Bing Images) -------
+// --- Photo automatique (figurines du personnage, catalogue Solaris Japan) ---
+// Jamais de redirection vers un moteur de recherche : les figurines s'affichent
+// directement dans l'appli, avec leur nom, et on touche celle qu'on possède.
 $("findphoto").onclick=async()=>{
  const name=$("fname").value.trim(),serie=$("fserie2").value.trim(),
        brand=$("fbrand").value.trim();
  if(!name){$("fname").focus();alert("Écris d'abord le nom du personnage.");return;}
- $("thumbs").innerHTML='<span style="color:#9aa3c0;font-size:14px">Recherche des figurines…</span>';
- const q=encodeURIComponent([name,serie,brand,"figure"].filter(Boolean).join(" "));
- try{
-  const r=await fetch("https://proxy.cors.dev/https://www.bing.com/images/search?q="+q);
+ const esc=t=>t.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const search=async q=>{
+  const url="https://proxy.cors.dev/https://solarisjapan.com/search/suggest.json?q="
+   +encodeURIComponent(q)+"&resources[type]=product&resources[limit]=12";
+  const r=await fetch(url);
   if(!r.ok)throw new Error(r.status);
-  const html=await r.text();
-  const urls=[...html.matchAll(/murl&quot;:&quot;([^&]+?)&quot;/g)]
-   .map(m=>m[1].replace(/\\u002f/g,"/"))
-   .filter(u=>!/pinimg|wallpaper|artstation|zerochan|comicbook|cbrimages/i.test(u));
-  const uniq=[...new Set(urls)].slice(0,12);
-  if(!uniq.length)throw new Error("vide");
-  $("thumbs").innerHTML=uniq.map(u=>
-   `<img src="${u}" data-url="${u}" alt="" loading="lazy" onerror="this.remove()">`).join("");
-  $("thumbs").querySelectorAll("img").forEach(img=>img.onclick=()=>{
-   $("thumbs").querySelectorAll("img").forEach(i=>i.classList.remove("sel"));
-   img.classList.add("sel");photoData=img.dataset.url;});
+  const d=await r.json();
+  return (d.resources?.results?.products||[]).filter(p=>p.image);
+ };
+ $("thumbs").innerHTML='<span style="color:#9aa3c0;font-size:14px">Recherche des figurines…</span>';
+ try{
+  let products=await search([name,brand].filter(Boolean).join(" "));
+  if(!products.length&&brand)products=await search(name);
+  if(!products.length&&serie)products=await search(name+" "+serie);
+  if(!products.length){
+   $("thumbs").innerHTML='<span style="color:#9aa3c0;font-size:14px">Aucune figurine trouvée pour « '
+    +esc(name)+' ». Essaie avec le nom en anglais, ou ajoute ta propre photo ci-dessus.</span>';
+   return;
+  }
+  $("thumbs").innerHTML=products.map(p=>
+   `<figure data-url="${esc(p.image)}"><img src="${esc(p.image)}" alt="" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>${esc(p.title)}</figcaption></figure>`).join("");
+  $("thumbs").querySelectorAll("figure").forEach(fig=>fig.onclick=()=>{
+   $("thumbs").querySelectorAll("figure").forEach(f=>f.classList.remove("sel"));
+   fig.classList.add("sel");photoData=fig.dataset.url;});
  }catch(_){
-  $("thumbs").innerHTML='<span style="color:#9aa3c0;font-size:14px">Recherche directe impossible, ouverture de la recherche images…</span>';
-  window.open("https://www.google.com/search?tbm=isch&q="+q,"_blank");
+  $("thumbs").innerHTML='<span style="color:#9aa3c0;font-size:14px">La recherche de figurines n\'a pas répondu. Réessaie dans un instant, ou ajoute ta propre photo ci-dessus.</span>';
  }
 };
 
@@ -318,7 +329,7 @@ body{margin:0;font-family:system-ui,sans-serif;background:#0b0e17;color:#f2f4ff;
 h1 span{color:#ffb35c}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
 .card{background:#151a2c;border:1px solid #242c4a;border-radius:18px;padding:12px}
 .card img{width:100%;height:150px;object-fit:cover;border-radius:12px}
-.ph{height:150px;display:grid;place-items:center;font-size:52px}
+.ph{height:150px;overflow:hidden;display:grid;place-items:center;font-size:52px}
 .meta{color:#9aa3c0;font-size:13px}.price{color:#ffb35c;font-weight:700}
 </style></head><body><h1>Yume<span>Fig</span> — ma vitrine</h1>
 <p>${col.length} pièce(s) • valeur estimée ${eur(total)}</p>
