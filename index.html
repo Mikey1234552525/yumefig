@@ -24,7 +24,7 @@ button.on{background:#ffb35c;color:#231400}
 .card:active{transform:scale(.98)}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
 .ph{height:150px;overflow:hidden;display:grid;place-items:center;font-size:52px;background:linear-gradient(135deg,#232c52,#3a2b55);position:relative}
-.ph img{width:100%;height:100%;object-fit:cover;display:block;min-height:0}
+.ph img{width:100%;height:100%;object-fit:contain;display:block;min-height:0}
 .badge{position:absolute;top:8px;left:8px;background:#000a;color:#ffd9a0;font-size:12px;padding:4px 9px;border-radius:999px}
 .body{padding:12px}.body b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta{color:#9aa3c0;font-size:13px;margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -38,7 +38,7 @@ dialog input,dialog select{width:100%;padding:11px;border-radius:12px;border:1px
 .row{display:flex;gap:10px;margin-top:18px}.row button{flex:1}.primary{background:#ffb35c;color:#231400}
 .danger{background:#3a1620;color:#ff9aa6}
 .detail-ph{height:230px;border-radius:16px;display:grid;place-items:center;font-size:80px;background:linear-gradient(135deg,#232c52,#3a2b55);overflow:hidden}
-.detail-ph{overflow:hidden}.detail-ph img{width:100%;height:100%;object-fit:cover;display:block;min-height:0}
+.detail-ph{overflow:hidden}.detail-ph img{width:100%;height:100%;object-fit:contain;display:block;min-height:0}
 .kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #242c4a;font-size:15px}
 .kv span{color:#9aa3c0}
 .bars{margin:6px 0 18px}.bar-row{display:grid;grid-template-columns:110px 1fr 34px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
@@ -46,7 +46,7 @@ dialog input,dialog select{width:100%;padding:11px;border-radius:12px;border:1px
 h2{font-size:19px;margin:22px 0 8px}
 .thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .thumbs figure{margin:0;cursor:pointer}
-.thumbs img{width:100%;height:96px;object-fit:cover;border-radius:12px;border:2px solid transparent;display:block}
+.thumbs img{width:100%;height:96px;object-fit:contain;border-radius:12px;border:2px solid transparent;display:block}
 .thumbs figure.sel img{border-color:#ffb35c}
 .thumbs figcaption{font-size:11px;line-height:1.25;color:#9aa3c0;margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 #scanvideo{width:100%;border-radius:16px;margin-top:10px;background:#000}
@@ -328,7 +328,7 @@ $("share").onclick=async()=>{
 body{margin:0;font-family:system-ui,sans-serif;background:#0b0e17;color:#f2f4ff;padding:20px}
 h1 span{color:#ffb35c}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
 .card{background:#151a2c;border:1px solid #242c4a;border-radius:18px;padding:12px}
-.card img{width:100%;height:150px;object-fit:cover;border-radius:12px}
+.card img{width:100%;height:150px;object-fit:contain;border-radius:12px}
 .ph{height:150px;overflow:hidden;display:grid;place-items:center;font-size:52px}
 .meta{color:#9aa3c0;font-size:13px}.price{color:#ffb35c;font-weight:700}
 </style></head><body><h1>Yume<span>Fig</span> — ma vitrine</h1>
