@@ -1,0 +1,216 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>YumeFig — ma collection</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b0e17">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b0e17;color:#f2f4ff}
+header{padding:22px 18px 6px;max-width:980px;margin:auto}
+h1{margin:0;font-size:32px}h1 span{color:#ffb35c}.sub{color:#9aa3c0;margin-top:4px}
+main{max-width:980px;margin:auto;padding:12px 18px 100px}
+.note{background:#1a2138;border-radius:14px;padding:12px 14px;color:#c6cdea;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:#151a2c;border:1px solid #242c4a;border-radius:16px;padding:14px}
+.stat b{font-size:21px;display:block}.stat small{color:#9aa3c0}
+.gain{color:#5ee08a}.loss{color:#ff7b8a}
+.tabs{display:flex;gap:8px;margin:16px 0;flex-wrap:wrap}
+button{border:0;border-radius:999px;padding:10px 16px;background:#1c2340;color:#dfe5ff;font-weight:600;cursor:pointer;font-size:15px}
+button.on{background:#ffb35c;color:#231400}
+.tools{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.tools input,.tools select{flex:1;min-width:130px;padding:11px 14px;border-radius:999px;border:1px solid #2c3763;background:#0e1324;color:#fff;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+.card{background:#151a2c;border:1px solid #242c4a;border-radius:18px;overflow:hidden;animation:pop .35s ease;cursor:pointer}
+.card:active{transform:scale(.98)}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+.ph{height:150px;display:grid;place-items:center;font-size:52px;background:linear-gradient(135deg,#232c52,#3a2b55);position:relative}
+.ph img{width:100%;height:100%;object-fit:cover}
+.badge{position:absolute;top:8px;left:8px;background:#000a;color:#ffd9a0;font-size:12px;padding:4px 9px;border-radius:999px}
+.body{padding:12px}.body b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{color:#9aa3c0;font-size:13px;margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.price{color:#ffb35c;font-weight:700}.old{color:#9aa3c0;font-weight:400;font-size:13px}
+.empty{border:1.5px dashed #333e68;border-radius:18px;padding:34px 18px;text-align:center;color:#9aa3c0}
+.fab{position:fixed;right:18px;bottom:18px;background:#ffb35c;color:#231400;font-size:16px;padding:15px 20px;box-shadow:0 10px 30px #0008;z-index:5}
+dialog{background:#151a2c;color:#f2f4ff;border:1px solid #2c3763;border-radius:20px;width:min(94vw,440px);padding:20px;max-height:92vh;overflow:auto}
+dialog::backdrop{background:#000a}
+label{display:block;font-size:13px;color:#9aa3c0;margin:12px 0 5px}
+dialog input,dialog select{width:100%;padding:11px;border-radius:12px;border:1px solid #2c3763;background:#0e1324;color:#fff;font-size:16px}
+.row{display:flex;gap:10px;margin-top:18px}.row button{flex:1}.primary{background:#ffb35c;color:#231400}
+.danger{background:#3a1620;color:#ff9aa6}
+.detail-ph{height:230px;border-radius:16px;display:grid;place-items:center;font-size:80px;background:linear-gradient(135deg,#232c52,#3a2b55);overflow:hidden}
+.detail-ph img{width:100%;height:100%;object-fit:cover}
+.kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #242c4a;font-size:15px}
+.kv span{color:#9aa3c0}
+.bars{margin:6px 0 18px}.bar-row{display:grid;grid-template-columns:110px 1fr 34px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.bar{height:12px;background:#1c2340;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb35c,#ff7b8a);border-radius:999px}
+h2{font-size:19px;margin:22px 0 8px}
+</style></head><body>
+<header><h1>Yume<span>Fig</span></h1><div class="sub">Ta collection de figurines &amp; goodies</div></header>
+<main>
+<div class="note">🗄️ Ta vitrine personnelle : collection, wishlist, précommandes et stats. Tout reste sur ton appareil.</div>
+<div class="tools" style="margin-top:12px">
+<button id="export">⬇️ Exporter</button>
+<button id="importbtn">⬆️ Importer</button>
+<input id="importfile" type="file" accept="application/json" hidden>
+</div>
+<div class="stats">
+<div class="stat"><b id="n">0</b><small>pièces</small></div>
+<div class="stat"><b id="v">0 €</b><small>valeur estimée</small></div>
+<div class="stat"><b id="paid">0 €</b><small>investi</small></div>
+<div class="stat"><b id="gain">—</b><small>plus-value</small></div>
+</div>
+<div class="tabs">
+<button class="on" data-t="col">Ma collection</button>
+<button data-t="wish">Wishlist</button>
+<button data-t="pre">Précommandes</button>
+<button data-t="stats">Stats</button>
+</div>
+<div class="tools" id="tools">
+<input id="q" type="search" placeholder="🔍 Rechercher un personnage, une série…">
+<select id="fserie"><option value="">Toutes les séries</option></select>
+<select id="sort">
+<option value="recent">Plus récentes</option>
+<option value="name">Nom A→Z</option>
+<option value="value">Valeur ↓</option>
+<option value="gain">Plus-value ↓</option>
+</select>
+</div>
+<div id="grid" class="grid"></div>
+<div id="empty" class="empty" hidden>🗄️ Rien ici pour l'instant.<br>Appuie sur <b>+ Ajouter</b> pour ta première pièce.</div>
+<div id="statspanel" hidden>
+<h2>Pièces par série</h2><div class="bars" id="bars"></div>
+<h2>Top valeur</h2><div id="top"></div>
+</div>
+</main>
+<button class="fab" id="add">+ Ajouter</button>
+
+<dialog id="form">
+<h2 id="formtitle" style="margin-top:0">Ajouter une pièce</h2>
+<label>Photo</label><input id="fphoto" type="file" accept="image/*">
+<label>Nom / personnage *</label><input id="fname" placeholder="Ex : Ichigo Kurosaki">
+<label>Série</label><input id="fserie2" placeholder="Ex : Bleach" list="series"><datalist id="series"></datalist>
+<label>Marque / gamme</label><input id="fbrand" placeholder="Ex : Banpresto, Figuarts Zero…">
+<label>Échelle</label>
+<select id="fscale"><option value="">—</option><option>1/4</option><option>1/6</option><option>1/7</option><option>1/8</option><option>Prize</option><option>Nendoroid</option><option>Goodies</option></select>
+<label>Statut</label>
+<select id="fstatus"><option value="col">Dans ma collection</option><option value="wish">Wishlist</option><option value="pre">Précommande</option></select>
+<label>Prix d'achat (€)</label><input id="fpaid" type="number" min="0" step="0.01" inputmode="decimal">
+<label>Valeur estimée (€)</label><input id="fvalue" type="number" min="0" step="0.01" inputmode="decimal">
+<label>Date de sortie / réception</label><input id="fdate" type="date">
+<div class="row"><button id="cancel">Annuler</button><button class="primary" id="save">Enregistrer</button></div>
+</dialog>
+
+<dialog id="detail">
+<div class="detail-ph" id="dph"></div>
+<h2 id="dname"></h2>
+<div id="dkv"></div>
+<div class="row"><button id="dedit">Modifier</button><button class="danger" id="ddel">Supprimer</button></div>
+<div class="row"><button id="dclose">Fermer</button></div>
+</dialog>
+
+<script>
+const KEY="yumefig-v1";
+let items=JSON.parse(localStorage.getItem(KEY)||"null");
+if(!items){items=[];save();}
+let tab="col",editing=null,current=null,photoData=null;
+const $=id=>document.getElementById(id);
+const eur=n=>(+n||0).toLocaleString("fr-FR",{maximumFractionDigits:0})+" €";
+function save(){localStorage.setItem(KEY,JSON.stringify(items));}
+function render(){
+ const col=items.filter(i=>i.status==="col");
+ const val=col.reduce((s,i)=>s+(+i.value||0),0),paid=col.reduce((s,i)=>s+(+i.paid||0),0);
+ $("n").textContent=col.length;$("v").textContent=eur(val);$("paid").textContent=eur(paid);
+ const g=val-paid;$("gain").textContent=(g>=0?"+":"")+eur(g);
+ $("gain").className=g>=0?"gain":"loss";
+ const series=[...new Set(items.map(i=>i.serie).filter(Boolean))].sort();
+ $("fserie").innerHTML='<option value="">Toutes les séries</option>'+series.map(s=>`<option ${$("fserie").value===s?"selected":""}>${s}</option>`).join("");
+ $("series").innerHTML=series.map(s=>`<option value="${s}">`).join("");
+ const isStats=tab==="stats";
+ $("tools").style.display=isStats?"none":"flex";
+ $("statspanel").hidden=!isStats;$("grid").style.display=isStats?"none":"grid";
+ if(isStats){renderStats(col);$("empty").hidden=true;return;}
+ const q=$("q").value.toLowerCase(),fs=$("fserie").value;
+ let list=items.filter(i=>i.status===tab)
+   .filter(i=>!fs||i.serie===fs)
+   .filter(i=>!q||(i.name+" "+i.serie+" "+i.brand).toLowerCase().includes(q));
+ const sort=$("sort").value;
+ if(sort==="name")list.sort((a,b)=>a.name.localeCompare(b.name));
+ if(sort==="value")list.sort((a,b)=>(b.value||0)-(a.value||0));
+ if(sort==="gain")list.sort((a,b)=>((b.value||0)-(b.paid||0))-((a.value||0)-(a.paid||0)));
+ if(sort==="recent")list.sort((a,b)=>b.id-a.id);
+ $("grid").innerHTML=list.map(i=>`
+  <div class="card" onclick="openDetail(${i.id})">
+   <div class="ph">${i.photo?`<img src="${i.photo}">`:(i.emoji||"🗿")}
+   ${i.scale?`<span class="badge">${i.scale}</span>`:""}</div>
+   <div class="body"><b>${i.name}</b>
+   <div class="meta">${[i.serie,i.brand].filter(Boolean).join(" • ")||"—"}</div>
+   <div class="price">${eur(i.value)} ${i.paid?`<span class="old">acheté ${eur(i.paid)}</span>`:""}</div>
+   </div></div>`).join("");
+ $("empty").hidden=list.length>0;
+}
+function renderStats(col){
+ const by={};col.forEach(i=>{const s=i.serie||"Sans série";by[s]=(by[s]||0)+1;});
+ const max=Math.max(1,...Object.values(by));
+ $("bars").innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([s,n])=>
+  `<div class="bar-row"><span>${s}</span><div class="bar"><i style="width:${n/max*100}%"></i></div><b>${n}</b></div>`).join("")
+  ||'<div class="empty">Ajoute des pièces pour voir tes stats.</div>';
+ $("top").innerHTML=[...col].sort((a,b)=>(b.value||0)-(a.value||0)).slice(0,5).map((i,x)=>
+  `<div class="kv"><span>${x+1}. ${i.name}</span><b>${eur(i.value)}</b></div>`).join("");
+}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("on"));
+ b.classList.add("on");tab=b.dataset.t;render();});
+["q","fserie","sort"].forEach(id=>$(id).addEventListener("input",render));
+function openForm(item){
+ editing=item?item.id:null;photoData=item?item.photo||null:null;
+ $("formtitle").textContent=item?"Modifier la pièce":"Ajouter une pièce";
+ $("fname").value=item?.name||"";$("fserie2").value=item?.serie||"";
+ $("fbrand").value=item?.brand||"";$("fscale").value=item?.scale||"";
+ $("fstatus").value=item?.status||(tab==="stats"?"col":tab);
+ $("fpaid").value=item?.paid||"";$("fvalue").value=item?.value||"";
+ $("fdate").value=item?.date||"";$("fphoto").value="";
+ $("form").showModal();
+}
+$("add").onclick=()=>openForm(null);
+$("cancel").onclick=()=>$("form").close();
+$("fphoto").onchange=e=>{const f=e.target.files[0];if(!f)return;
+ const r=new FileReader();r.onload=()=>photoData=r.result;r.readAsDataURL(f);};
+$("save").onclick=()=>{
+ const name=$("fname").value.trim();if(!name){$("fname").focus();return;}
+ const data={name,serie:$("fserie2").value.trim(),brand:$("fbrand").value.trim(),
+  scale:$("fscale").value,status:$("fstatus").value,
+  paid:+$("fpaid").value||0,value:+$("fvalue").value||0,date:$("fdate").value,
+  photo:photoData};
+ if(editing)Object.assign(items.find(i=>i.id===editing),data);
+ else items.push({id:Date.now(),emoji:"🗿",...data});
+ save();$("form").close();render();
+};
+function openDetail(id){
+ current=items.find(i=>i.id===id);if(!current)return;
+ $("dph").innerHTML=current.photo?`<img src="${current.photo}">`:(current.emoji||"🗿");
+ $("dname").textContent=current.name;
+ const rows=[["Série",current.serie],["Marque",current.brand],["Échelle",current.scale],
+  ["Statut",{col:"Collection",wish:"Wishlist",pre:"Précommande"}[current.status]],
+  ["Prix d'achat",current.paid?eur(current.paid):"—"],
+  ["Valeur estimée",eur(current.value)],
+  ["Plus-value",current.paid?((current.value-current.paid>=0?"+":"")+eur(current.value-current.paid)):"—"],
+  ["Date",current.date||"—"]];
+ $("dkv").innerHTML=rows.map(([k,v])=>`<div class="kv"><span>${k}</span><b>${v||"—"}</b></div>`).join("");
+ $("detail").showModal();
+}
+$("dclose").onclick=()=>$("detail").close();
+$("dedit").onclick=()=>{$("detail").close();openForm(current);};
+$("ddel").onclick=()=>{if(confirm("Supprimer "+current.name+" ?")){
+ items=items.filter(i=>i.id!==current.id);save();$("detail").close();render();}};
+$("export").onclick=()=>{
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(items,null,2)],{type:"application/json"}));
+ a.download="yumefig-collection.json";a.click();};
+$("importbtn").onclick=()=>$("importfile").click();
+$("importfile").onchange=e=>{const f=e.target.files[0];if(!f)return;
+ f.text().then(t=>{try{const data=JSON.parse(t);
+  if(Array.isArray(data)){items=data;save();render();alert("Collection importée : "+items.length+" pièce(s).");}
+ }catch(_){alert("Fichier illisible.");}});};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+render();
+</script></body></html>
