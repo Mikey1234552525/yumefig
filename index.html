@@ -298,6 +298,23 @@ $("findphoto").onclick=async()=>{
  }
 };
 
+
+async function barcodeLookup(code){
+ try{
+  const r=await fetch("https://api.upcitemdb.com/prod/trial/lookup?upc="+encodeURIComponent(code));
+  const data=await r.json();
+  const item=data.items&&data.items[0];
+  if(item&&item.title){
+   if(!$("fname").value)$("fname").value=item.title;
+   if(item.brand&&!$("fbrand").value)$("fbrand").value=item.brand;
+   if(item.images&&item.images[0]){photoData=item.images[0];}
+   alert("Trouvé : "+item.title+" — infos remplies, vérifie et complète la série.");
+   return;
+  }
+ }catch(_){}
+ alert("Code-barres lu : "+code+"\nProduit introuvable dans la base, remplis le nom à la main puis « Chercher une photo ».");
+}
+
 // --- Scan code-barres ------------------------------------------------------
 let scanStream=null,scanTimer=null;
 function stopScan(){
@@ -318,7 +335,7 @@ $("scan").onclick=async()=>{
    try{
     const codes=await detector.detect(v);
     if(codes.length){$("fbarcode").value=codes[0].rawValue;stopScan();
-     alert("Code-barres lu : "+codes[0].rawValue);}
+     barcodeLookup(codes[0].rawValue);}
    }catch(_){}
   },400);
  }catch(_){alert("Caméra inaccessible. Vérifie l'autorisation caméra, ou tape le code à la main.");}
