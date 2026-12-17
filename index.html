@@ -249,36 +249,29 @@ $("dmarket").onclick=()=>{
  window.open("https://www.google.com/search?q="+q,"_blank");
 };
 
-// --- Photo automatique (AniList : personnage + série) --------------------
+// --- Photo automatique (figurines du personnage, via Bing Images) -------
 $("findphoto").onclick=async()=>{
- const name=$("fname").value.trim(),serie=$("fserie2").value.trim();
+ const name=$("fname").value.trim(),serie=$("fserie2").value.trim(),
+       brand=$("fbrand").value.trim();
  if(!name){$("fname").focus();alert("Écris d'abord le nom du personnage.");return;}
- $("thumbs").innerHTML='<span style="color:#9aa3c0;font-size:14px">Recherche sur AniList…</span>';
- const query=`query($name:String,$serie:String){
-  Page(perPage:8){characters(search:$name){name{full}image{large}}}
-  Media(search:$serie,type:ANIME){title{romaji}coverImage{extraLarge large}}}`;
+ $("thumbs").innerHTML='<span style="color:#9aa3c0;font-size:14px">Recherche des figurines…</span>';
+ const q=encodeURIComponent([name,serie,brand,"figure"].filter(Boolean).join(" "));
  try{
-  const r=await fetch("https://graphql.anilist.co",{method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({query,variables:{name,serie:serie||name}})});
+  const r=await fetch("https://proxy.cors.dev/https://www.bing.com/images/search?q="+q);
   if(!r.ok)throw new Error(r.status);
-  const data=await r.json();
-  const chars=(data.data?.Page?.characters||[])
-   .filter(c=>c.image?.large)
-   .map(c=>({url:c.image.large,label:c.name.full}));
-  const media=data.data?.Media;
-  if(media?.coverImage?.extraLarge)
-   chars.push({url:media.coverImage.extraLarge,label:media.title.romaji});
-  if(!chars.length)throw new Error("vide");
-  $("thumbs").innerHTML=chars.map(x=>
-   `<figure style="margin:0;text-align:center"><img src="${x.url}" data-url="${x.url}" alt="">
-    <figcaption style="font-size:11px;color:#9aa3c0;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.label}</figcaption></figure>`).join("");
+  const html=await r.text();
+  const urls=[...html.matchAll(/murl&quot;:&quot;([^&]+?)&quot;/g)]
+   .map(m=>m[1].replace(/\\u002f/g,"/"))
+   .filter(u=>!/pinimg|wallpaper|artstation|zerochan|comicbook|cbrimages/i.test(u));
+  const uniq=[...new Set(urls)].slice(0,12);
+  if(!uniq.length)throw new Error("vide");
+  $("thumbs").innerHTML=uniq.map(u=>
+   `<img src="${u}" data-url="${u}" alt="" loading="lazy" onerror="this.remove()">`).join("");
   $("thumbs").querySelectorAll("img").forEach(img=>img.onclick=()=>{
    $("thumbs").querySelectorAll("img").forEach(i=>i.classList.remove("sel"));
    img.classList.add("sel");photoData=img.dataset.url;});
  }catch(_){
-  const q=encodeURIComponent((name+" "+serie+" figurine").trim());
-  $("thumbs").innerHTML='<span style="color:#9aa3c0;font-size:14px">Pas trouvé sur AniList, ouverture de la recherche images…</span>';
+  $("thumbs").innerHTML='<span style="color:#9aa3c0;font-size:14px">Recherche directe impossible, ouverture de la recherche images…</span>';
   window.open("https://www.google.com/search?tbm=isch&q="+q,"_blank");
  }
 };
