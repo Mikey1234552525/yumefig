@@ -1,10 +1,11 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>YumeFig — ma collection</title>
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#fff0f5">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#6b4a5a;
+body{color-scheme:light;margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#6b4a5a;
  background:linear-gradient(180deg,#fff0f5,#fff8ec);min-height:100vh}
 header{padding:26px 18px 6px;max-width:980px;margin:auto;text-align:center}
 h1{margin:0;font-size:40px;font-weight:900;color:#e57ba0;letter-spacing:.5px}
@@ -351,10 +352,11 @@ $("share").onclick=async()=>{
   <div class="price">${eur(i.value)}</div></div>`).join("");
  const total=col.reduce((s,i)=>s+(+i.value||0),0);
  const html=`<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ma vitrine YumeFig</title><style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#6b4a5a;
+body{color-scheme:light;margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#6b4a5a;
  background:linear-gradient(180deg,#fff0f5,#fff8ec);min-height:100vh}
 header{padding:26px 18px 6px;max-width:980px;margin:auto;text-align:center}
 h1{margin:0;font-size:40px;font-weight:900;color:#e57ba0;letter-spacing:.5px}
