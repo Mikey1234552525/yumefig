@@ -133,7 +133,7 @@ h2{font-size:20px;margin:22px 0 8px;color:#e57ba0;font-weight:900}
 <div class="detail-ph" id="dph"></div>
 <h2 id="dname"></h2>
 <div id="dkv"></div>
-<div class="row"><button id="dmarket">💶 Voir les prix du marché</button></div>
+<div class="row"><button id="dmarket">💶 Prix marché</button><button id="dmarketjp">🇯🇵 Prix Japon (¥)</button></div>
 <div class="row"><button id="dedit">Modifier</button><button class="danger" id="ddel">Supprimer</button></div>
 <div class="row"><button id="dclose">Fermer</button></div>
 </dialog>
@@ -262,6 +262,11 @@ $("dmarket").onclick=()=>{
  const q=encodeURIComponent([current.name,current.brand,current.serie,"figurine prix"].filter(Boolean).join(" "));
  window.open("https://www.google.com/search?q="+q,"_blank");
 };
+$("dmarketjp").onclick=()=>{
+ if(!current)return;
+ const q=encodeURIComponent([current.name,current.brand,current.serie,"figurine prix Japon ¥"].filter(Boolean).join(" "));
+ window.open("https://www.google.com/search?q="+q,"_blank");
+};
 
 // --- Photo automatique (figurines du personnage, catalogue Solaris Japan) ---
 // Jamais de redirection vers un moteur de recherche : les figurines s'affichent
@@ -301,6 +306,34 @@ $("findphoto").onclick=async()=>{
 
 
 async function barcodeLookup(code){
+ const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ // 1) Catalogue Solaris Japan : il indexe le code-barres japonais (JAN)
+ //    de beaucoup de figurines. On affiche les candidates dans l'appli,
+ //    on touche la sienne : nom, marque et photo se remplissent.
+ try{
+  const url="https://proxy.cors.dev/https://solarisjapan.com/search/suggest.json?q="
+   +encodeURIComponent(code)+"&resources[type]=product&resources[limit]=12";
+  const r=await fetch(url);
+  if(r.ok){
+   const d=await r.json();
+   const products=(d.resources?.results?.products||[]).filter(p=>p.image&&p.title);
+   if(products.length){
+    $("thumbs").innerHTML='<span style="color:#9aa3c0;font-size:14px">Code-barres reconnu, touche ta figurine :</span>'
+     +products.map(p=>
+      `<figure data-url="${esc(p.image)}" data-title="${esc(p.title)}"><img src="${esc(p.image)}" alt="" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>${esc(p.title)}</figcaption></figure>`).join("");
+    $("thumbs").querySelectorAll("figure").forEach(fig=>fig.onclick=()=>{
+     $("thumbs").querySelectorAll("figure").forEach(f=>f.classList.remove("sel"));
+     fig.classList.add("sel");photoData=fig.dataset.url;
+     const title=fig.dataset.title;
+     const brand=(title.match(/\(([^)]+)\)\s*$/)||[])[1]||"";
+     if(!$("fname").value)$("fname").value=title.replace(/\s*\([^)]+\)\s*$/,"").trim();
+     if(brand&&!$("fbrand").value)$("fbrand").value=brand;
+    });
+    return;
+   }
+  }
+ }catch(_){}
+ // 2) Base généraliste (produits Europe/USA surtout).
  try{
   const r=await fetch("https://api.upcitemdb.com/prod/trial/lookup?upc="+encodeURIComponent(code));
   const data=await r.json();
@@ -313,7 +346,7 @@ async function barcodeLookup(code){
    return;
   }
  }catch(_){}
- alert("Code-barres lu : "+code+"\nProduit introuvable dans la base, remplis le nom à la main puis « Chercher une photo ».");
+ alert("Code-barres lu : "+code+"\nFigurine introuvable par son code, remplis le nom à la main puis « Chercher une photo ».");
 }
 
 // --- Scan code-barres ------------------------------------------------------
